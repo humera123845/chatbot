@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Chat GensisAI </title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: Arial, sans-serif;
+      background: #f0f2f5;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+    .container {
+      width: 100%;
+      max-width: 650px;
+      background: white;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+    }
+    .header {
+      background: #534AB7;
+      color: white;
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .avatar {
+      width: 40px;
+      height: 40px;
+      background: rgba(255,255,255,0.2);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      font-size: 16px;
+    }
+    .header-text h2 {
+      font-size: 16px;
+      font-weight: 600;
+    }
+    .header-text p {
+      font-size: 12px;
+      opacity: 0.8;
+    }
+    .api-bar {
+      background: #f8f8f8;
+      padding: 10px 16px;
+      display: flex;
+      gap: 8px;
+      border-bottom: 1px solid #eee;
+    }
+    .api-bar input {
+      flex: 1;
+      padding: 8px 12px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      font-size: 13px;
+      outline: none;
+    }
+    .api-bar button {
+      padding: 8px 16px;
+      background: #534AB7;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .messages {
+      height: 420px;
+      overflow-y: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      background: #f0f2f5;
+    }
+    .msg {
+      max-width: 75%;
+      padding: 12px 16px;
+      border-radius: 16px;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+    .msg.ai {
+      align-self: flex-start;
+      background: white;
+      color: #222;
+      border-bottom-left-radius: 4px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    }
+    .msg.user {
+      align-self: flex-end;
+      background: #534AB7;
+      color: white;
+      border-bottom-right-radius: 4px;
+    }
+    .msg.typing {
+      align-self: flex-start;
+      background: white;
+      color: #999;
+      font-style: italic;
+      border-bottom-left-radius: 4px;
+    }
+    .input-area {
+      padding: 16px;
+      display: flex;
+      gap: 10px;
+      background: white;
+      border-top: 1px solid #eee;
+    }
+    .input-area input {
+      flex: 1;
+      padding: 12px 16px;
+      border: 1px solid #ddd;
+      border-radius: 24px;
+      font-size: 14px;
+      outline: none;
+    }
+    .input-area input:focus {
+      border-color: #534AB7;
+    }
+    .input-area button {
+      padding: 12px 24px;
+      background: #534AB7;
+      color: white;
+      border: none;
+      border-radius: 24px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .input-area button:hover {
+      background: #3C3489;
+    }
+    .input-area button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <div class="header">
+      <div class="avatar">AI</div>
+      <div class="header-text">
+        <h2>Chat GensisAI</h2>
+        <p>Powered by microsoft</p>
+      </div>
+    </div>
+
+    <div class="api-bar">
+      <input
+        id="api-input"
+        type="text"
+        placeholder="Paste your API link here..."
+        value="https://humeraai-my-llm-api.hf.space"
+      />
+      <button onclick="saveApi()">Save</button>
+    </div>
+
+    <div class="messages" id="messages">
+      <div class="msg ai">Hello! I am your AI assistant. Ask me anything!</div>
+    </div>
+
+    <div class="input-area">
+      <input
+        id="user-input"
+        type="text"
+        placeholder="Type your message..."
+        onkeydown="if(event.key==='Enter') sendMessage()"
+      />
+      <button id="send-btn" onclick="sendMessage()">Send</button>
+    </div>
+
+  </div>
+
+  <script>
+    let apiUrl = "https://humeraai-my-llm-api.hf.space";
+
+    function saveApi() {
+      apiUrl = document.getElementById("api-input").value.trim().replace(/\/$/, "");
+      addMessage("ai", "API link saved! I am now connected.");
+    }
+
+    function addMessage(role, text) {
+      const messages = document.getElementById("messages");
+      const div = document.createElement("div");
+      div.className = "msg " + role;
+      div.textContent = text;
+      messages.appendChild(div);
+      messages.scrollTop = messages.scrollHeight;
+      return div;
+    }
+
+    async function sendMessage() {
+      const input = document.getElementById("user-input");
+      const btn = document.getElementById("send-btn");
+      const text = input.value.trim();
+      if (!text) return;
+
+      addMessage("user", text);
+      input.value = "";
+      btn.disabled = true;
+
+      const typing = addMessage("typing", "AI is thinking...");
+
+      try {
+        const res = await fetch(apiUrl + "/chat", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "ngrok-skip-browser-warning": "true"
+          },
+          body: JSON.stringify({
+            prompt: text,
+            max_tokens: 200
+          })
+        });
+
+        const data = await res.json();
+        typing.remove();
+
+        if (data.response) {
+          addMessage("ai", data.response);
+        } else {
+          addMessage("ai", "Sorry I could not get a response!");
+        }
+
+      } catch(e) {
+        typing.remove();
+        addMessage("ai", "Could not connect to API. Make sure your link is correct!");
+      }
+
+      btn.disabled = false;
+      input.focus();
+    }
+  </script>
+</body>
+</html>
